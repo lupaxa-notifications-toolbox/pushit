@@ -48,28 +48,12 @@ def test_emergency_group_dispatch() -> None:
     client = MagicMock()
     with patch("lupaxa.pushit.cli.Pushit", return_value=client):
         assert main([*_BASE, "--text", "down", "--emergency", "--group", "group-key"]) == 0
-    client.send_message.assert_called_once_with(
-        "down",
-        title=None,
-        url=None,
-        url_title=None,
-        priority=2,
-        sound=None,
-        device=None,
-        attachment=None,
-        group_key="group-key",
-        retry=30,
-        expire=3600,
-    )
+    client.send_message.assert_called_once_with("down", title=None, url=None, url_title=None, priority=2, sound=None, device=None, attachment=None, group_key="group-key", retry=30, expire=3600)
 
 
 def test_profile_priority_ignored_for_emergency(tmp_path: Path) -> None:
     path = tmp_path / "pushit.yml"
-    path.write_text(
-        "profiles:\n  alerts:\n    user_key: user-key-value\n"
-        "    api_token: app-token-value\n    priority: 1\n    retry: 45\n    expire: 90\n",
-        encoding="utf-8",
-    )
+    path.write_text("profiles:\n  alerts:\n    user_key: user-key-value\n    api_token: app-token-value\n    priority: 1\n    retry: 45\n    expire: 90\n", encoding="utf-8")
     client = MagicMock()
     with patch("lupaxa.pushit.cli.Pushit", return_value=client):
         assert main(["-p", "alerts", "--config", str(path), "--text", "down", "--emergency"]) == 0
@@ -81,11 +65,7 @@ def test_profile_priority_ignored_for_emergency(tmp_path: Path) -> None:
 
 def test_profile_retry_not_sent_without_emergency(tmp_path: Path) -> None:
     path = tmp_path / "pushit.yml"
-    path.write_text(
-        "profiles:\n  alerts:\n    user_key: user-key-value\n"
-        "    api_token: app-token-value\n    retry: 45\n",
-        encoding="utf-8",
-    )
+    path.write_text("profiles:\n  alerts:\n    user_key: user-key-value\n    api_token: app-token-value\n    retry: 45\n", encoding="utf-8")
     client = MagicMock()
     with patch("lupaxa.pushit.cli.Pushit", return_value=client):
         assert main(["-p", "alerts", "--config", str(path), "--text", "hi"]) == 0
@@ -143,9 +123,7 @@ def test_parse_error_redacts_token_in_type_message(capsys: pytest.CaptureFixture
     assert "priority" not in err
 
 
-def test_parse_error_redacts_longer_secret_before_shorter(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_parse_error_redacts_longer_secret_before_shorter(capsys: pytest.CaptureFixture[str]) -> None:
     longer = "group-key-value-long"
     shorter = "group-key-value"
     assert main(["--user", shorter, "--timeout", longer, "--text", "hi"]) == 2
@@ -155,27 +133,21 @@ def test_parse_error_redacts_longer_secret_before_shorter(
     assert shorter not in err
 
 
-def test_parse_error_redacts_hyphenated_token_value(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_parse_error_redacts_hyphenated_token_value(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--token", "-1", "--bogus", "-1"]) == 2
     err = capsys.readouterr().err
     assert "[redacted]" in err
     assert "-1" not in err
 
 
-def test_parse_error_redacts_token_equals_hyphenated_value(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_parse_error_redacts_token_equals_hyphenated_value(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--token=-1", "--bogus", "-1"]) == 2
     err = capsys.readouterr().err
     assert "[redacted]" in err
     assert "-1" not in err
 
 
-def test_parse_error_redacts_priority_key_before_substrings(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_parse_error_redacts_priority_key_before_substrings(capsys: pytest.CaptureFixture[str]) -> None:
     assert (
         main(
             [
@@ -197,9 +169,7 @@ def test_parse_error_redacts_priority_key_before_substrings(
 
 def test_connection_error_redacts_token(capsys: pytest.CaptureFixture[str]) -> None:
     client = MagicMock()
-    client.send_message.side_effect = requests.ConnectionError(
-        f"HTTPSConnectionPool(host='api.pushover.net', token={TOKEN})"
-    )
+    client.send_message.side_effect = requests.ConnectionError(f"HTTPSConnectionPool(host='api.pushover.net', token={TOKEN})")
     with patch("lupaxa.pushit.cli.Pushit", return_value=client):
         assert main([*_BASE, "--text", "hi"]) == 1
     err = capsys.readouterr().err

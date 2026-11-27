@@ -42,12 +42,7 @@ def require_text(value: object, field: str, limit: int) -> str:
 class Pushit:
     """Send one Pushover message and list notification sounds."""
 
-    def __init__(
-        self,
-        api_token: str,
-        user_key: str | None = None,
-        timeout: float = DEFAULT_TIMEOUT,
-    ) -> None:
+    def __init__(self, api_token: str, user_key: str | None = None, timeout: float = DEFAULT_TIMEOUT) -> None:
         """Store the application token, optional user key, and timeout."""
         secrets: tuple[str, ...] = ()
         if isinstance(api_token, str) and api_token:
@@ -111,22 +106,11 @@ class Pushit:
                 payload["expire"] = expire
             form = {key: str(value) for key, value in payload.items()}
             if attachment is None:
-                response = requests.post(
-                    MESSAGES_URL,
-                    data=form,
-                    timeout=self.timeout,
-                    allow_redirects=False,
-                )
+                response = requests.post(MESSAGES_URL, data=form, timeout=self.timeout, allow_redirects=False)
             else:
                 path = _attachment_path(attachment, *secrets)
                 with path.open("rb") as handle:
-                    response = requests.post(
-                        MESSAGES_URL,
-                        data=form,
-                        files={"attachment": (path.name, handle)},
-                        timeout=self.timeout,
-                        allow_redirects=False,
-                    )
+                    response = requests.post(MESSAGES_URL, data=form, files={"attachment": (path.name, handle)}, timeout=self.timeout, allow_redirects=False)
             return _parse_response(response, *secrets)
         except requests.RequestException:
             raise
@@ -139,12 +123,7 @@ class Pushit:
         if self.user_key is not None:
             secrets = (*secrets, self.user_key)
         try:
-            response = requests.get(
-                SOUNDS_URL,
-                params={"token": self.api_token},
-                timeout=self.timeout,
-                allow_redirects=False,
-            )
+            response = requests.get(SOUNDS_URL, params={"token": self.api_token}, timeout=self.timeout, allow_redirects=False)
             return _parse_response(response, *secrets)
         except requests.RequestException:
             raise

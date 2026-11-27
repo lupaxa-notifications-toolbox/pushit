@@ -16,11 +16,7 @@ USER = "user-key-value"
 GROUP = "group-key-value"
 
 
-def _response(
-    status: int = 200,
-    payload: dict[str, object] | None = None,
-    text: str | None = None,
-) -> MagicMock:
+def _response(status: int = 200, payload: dict[str, object] | None = None, text: str | None = None) -> MagicMock:
     response = MagicMock()
     response.status_code = status
     body = {"status": 1, "request": "req"} if payload is None else payload
@@ -53,13 +49,7 @@ def test_send_omits_unset_fields() -> None:
 def test_emergency_and_group_share_one_post() -> None:
     response = _response(payload={"status": 1, "request": "req", "receipt": "receipt-id"})
     with patch("lupaxa.pushit.client.requests.post", return_value=response) as post:
-        body = Pushit(TOKEN, USER).send_message(
-            "down",
-            priority=2,
-            retry=45,
-            expire=600,
-            group_key=GROUP,
-        )
+        body = Pushit(TOKEN, USER).send_message("down", priority=2, retry=45, expire=600, group_key=GROUP)
     data = post.call_args.kwargs["data"]
     assert data["user"] == GROUP
     assert data["priority"] == "2"
@@ -127,14 +117,8 @@ def test_sounds_get_uses_token_only() -> None:
 
 
 def test_api_errors_omit_secrets() -> None:
-    response = _response(
-        status=400,
-        payload={"status": 0, "errors": ["user identifier is invalid", "bad token field"]},
-    )
-    with (
-        patch("lupaxa.pushit.client.requests.post", return_value=response),
-        pytest.raises(ValueError, match="user identifier is invalid; bad token field") as exc,
-    ):
+    response = _response(status=400, payload={"status": 0, "errors": ["user identifier is invalid", "bad token field"]})
+    with patch("lupaxa.pushit.client.requests.post", return_value=response), pytest.raises(ValueError, match="user identifier is invalid; bad token field") as exc:
         Pushit(TOKEN, USER).send_message("hi")
     assert TOKEN not in str(exc.value)
     assert USER not in str(exc.value)
@@ -148,10 +132,7 @@ def test_api_errors_redact_secrets_in_body() -> None:
             "errors": [f"invalid token {TOKEN}", f"invalid user {USER}"],
         },
     )
-    with (
-        patch("lupaxa.pushit.client.requests.post", return_value=response),
-        pytest.raises(ValueError, match=r"invalid token \[redacted\]") as exc,
-    ):
+    with patch("lupaxa.pushit.client.requests.post", return_value=response), pytest.raises(ValueError, match=r"invalid token \[redacted\]") as exc:
         Pushit(TOKEN, USER).send_message("hi")
     message = str(exc.value)
     assert "[redacted]" in message
@@ -176,21 +157,12 @@ def test_non_json_error_uses_body() -> None:
     response.status_code = 500
     response.json.side_effect = ValueError("bad json")
     response.text = "boom"
-    with (
-        patch("lupaxa.pushit.client.requests.post", return_value=response),
-        pytest.raises(ValueError, match="boom"),
-    ):
+    with patch("lupaxa.pushit.client.requests.post", return_value=response), pytest.raises(ValueError, match="boom"):
         Pushit(TOKEN, USER).send_message("hi")
 
 
 def test_request_exception_propagates() -> None:
-    with (
-        patch(
-            "lupaxa.pushit.client.requests.post",
-            side_effect=requests.ConnectionError("down"),
-        ),
-        pytest.raises(requests.ConnectionError),
-    ):
+    with patch("lupaxa.pushit.client.requests.post", side_effect=requests.ConnectionError("down")), pytest.raises(requests.ConnectionError):
         Pushit(TOKEN, USER).send_message("hi")
 
 
@@ -217,14 +189,8 @@ def test_init_validation_error_redacts_secrets() -> None:
 
 
 def test_list_sounds_api_error_redacts_token() -> None:
-    response = _response(
-        status=400,
-        payload={"status": 0, "errors": [f"invalid token {TOKEN}"]},
-    )
-    with (
-        patch("lupaxa.pushit.client.requests.get", return_value=response),
-        pytest.raises(ValueError, match=r"\[redacted\]") as exc,
-    ):
+    response = _response(status=400, payload={"status": 0, "errors": [f"invalid token {TOKEN}"]})
+    with patch("lupaxa.pushit.client.requests.get", return_value=response), pytest.raises(ValueError, match=r"\[redacted\]") as exc:
         Pushit(TOKEN).list_sounds()
     message = str(exc.value)
     assert TOKEN not in message

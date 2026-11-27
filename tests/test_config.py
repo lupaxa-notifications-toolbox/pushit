@@ -127,19 +127,7 @@ profiles:
 
 def test_defaults_and_url_title_rule() -> None:
     settings = resolve_settings(
-        profile_name=None,
-        config_path=None,
-        user_key=USER,
-        api_token=TOKEN,
-        title=None,
-        url=None,
-        url_title=None,
-        sound=None,
-        device=None,
-        priority=None,
-        timeout=None,
-        retry=None,
-        expire=None,
+        profile_name=None, config_path=None, user_key=USER, api_token=TOKEN, title=None, url=None, url_title=None, sound=None, device=None, priority=None, timeout=None, retry=None, expire=None
     )
     assert settings.priority == 0
     assert settings.timeout == 10.0
@@ -147,35 +135,11 @@ def test_defaults_and_url_title_rule() -> None:
     assert settings.expire == 3600
     with pytest.raises(ConfigError, match="API token required"):
         resolve_settings(
-            profile_name=None,
-            config_path=None,
-            user_key=USER,
-            api_token=None,
-            title=None,
-            url=None,
-            url_title=None,
-            sound=None,
-            device=None,
-            priority=None,
-            timeout=None,
-            retry=None,
-            expire=None,
+            profile_name=None, config_path=None, user_key=USER, api_token=None, title=None, url=None, url_title=None, sound=None, device=None, priority=None, timeout=None, retry=None, expire=None
         )
     with pytest.raises(ConfigError, match="url_title requires a url"):
         resolve_settings(
-            profile_name=None,
-            config_path=None,
-            user_key=USER,
-            api_token=TOKEN,
-            title=None,
-            url=None,
-            url_title="Open",
-            sound=None,
-            device=None,
-            priority=None,
-            timeout=None,
-            retry=None,
-            expire=None,
+            profile_name=None, config_path=None, user_key=USER, api_token=TOKEN, title=None, url=None, url_title="Open", sound=None, device=None, priority=None, timeout=None, retry=None, expire=None
         )
 
 
@@ -272,19 +236,7 @@ profiles:
 def test_empty_cli_user_key_does_not_redact_api_token_required() -> None:
     with pytest.raises(ConfigError, match="^API token required$") as exc_info:
         resolve_settings(
-            profile_name=None,
-            config_path=None,
-            user_key="",
-            api_token=None,
-            title=None,
-            url=None,
-            url_title=None,
-            sound=None,
-            device=None,
-            priority=None,
-            timeout=None,
-            retry=None,
-            expire=None,
+            profile_name=None, config_path=None, user_key="", api_token=None, title=None, url=None, url_title=None, sound=None, device=None, priority=None, timeout=None, retry=None, expire=None
         )
     assert str(exc_info.value) == "API token required"
     assert exc_info.value.__cause__ is None

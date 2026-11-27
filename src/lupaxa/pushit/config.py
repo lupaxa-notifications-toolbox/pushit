@@ -8,28 +8,9 @@ from typing import NoReturn
 
 import yaml
 
-from .client import (
-    DEFAULT_TIMEOUT,
-    MAX_TITLE,
-    MAX_URL,
-    MAX_URL_TITLE,
-    require_text,
-    require_timeout,
-)
+from .client import DEFAULT_TIMEOUT, MAX_TITLE, MAX_URL, MAX_URL_TITLE, require_text, require_timeout
 
-_PROFILE_FIELDS = (
-    "user_key",
-    "api_token",
-    "title",
-    "url",
-    "url_title",
-    "sound",
-    "device",
-    "priority",
-    "timeout",
-    "retry",
-    "expire",
-)
+_PROFILE_FIELDS = ("user_key", "api_token", "title", "url", "url_title", "sound", "device", "priority", "timeout", "retry", "expire")
 _PRIORITIES = frozenset({-2, -1, 0, 1})
 _OPEN_LIMIT = 10**6
 
@@ -142,39 +123,18 @@ def resolve_settings(
     profile: Profile | None = None
     try:
         if profile_name is None and config_path is not None:
-            _raise_config_error(
-                "--profile is required when --config is set",
-                *cli_secrets,
-            )
+            _raise_config_error("--profile is required when --config is set", *cli_secrets)
         if profile_name:
             config_file = default_config_path() if config_path is None else config_path
             if config_file.is_file():
                 _, yaml_secrets = _read_config(config_file)
             profile = load_profile(profile_name, config_path)
         secrets = _settings_secrets(profile, user_key=user_key, api_token=api_token)
-        resolved_url = _pick_text(
-            url,
-            None if profile is None else profile.url,
-            "url",
-            MAX_URL,
-            *secrets,
-        )
-        resolved_url_title = _pick_text(
-            url_title,
-            None if profile is None else profile.url_title,
-            "url_title",
-            MAX_URL_TITLE,
-            *secrets,
-        )
+        resolved_url = _pick_text(url, None if profile is None else profile.url, "url", MAX_URL, *secrets)
+        resolved_url_title = _pick_text(url_title, None if profile is None else profile.url_title, "url_title", MAX_URL_TITLE, *secrets)
         if resolved_url_title is not None and resolved_url is None:
             _raise_config_error("url_title requires a url", *secrets)
-        resolved_token = _pick_text(
-            api_token,
-            None if profile is None else profile.api_token,
-            "api_token",
-            _OPEN_LIMIT,
-            *secrets,
-        )
+        resolved_token = _pick_text(api_token, None if profile is None else profile.api_token, "api_token", _OPEN_LIMIT, *secrets)
         if not resolved_token:
             _raise_config_error("API token required", *secrets)
         if priority is not None:
@@ -186,37 +146,13 @@ def resolve_settings(
         if resolved_priority is None:
             resolved_priority = 0
         return ResolvedSettings(
-            user_key=_pick_text(
-                user_key,
-                None if profile is None else profile.user_key,
-                "user_key",
-                _OPEN_LIMIT,
-                *secrets,
-            ),
+            user_key=_pick_text(user_key, None if profile is None else profile.user_key, "user_key", _OPEN_LIMIT, *secrets),
             api_token=resolved_token,
-            title=_pick_text(
-                title,
-                None if profile is None else profile.title,
-                "title",
-                MAX_TITLE,
-                *secrets,
-            ),
+            title=_pick_text(title, None if profile is None else profile.title, "title", MAX_TITLE, *secrets),
             url=resolved_url,
             url_title=resolved_url_title,
-            sound=_pick_text(
-                sound,
-                None if profile is None else profile.sound,
-                "sound",
-                _OPEN_LIMIT,
-                *secrets,
-            ),
-            device=_pick_text(
-                device,
-                None if profile is None else profile.device,
-                "device",
-                _OPEN_LIMIT,
-                *secrets,
-            ),
+            sound=_pick_text(sound, None if profile is None else profile.sound, "sound", _OPEN_LIMIT, *secrets),
+            device=_pick_text(device, None if profile is None else profile.device, "device", _OPEN_LIMIT, *secrets),
             priority=resolved_priority,
             timeout=_pick_timeout(timeout, None if profile is None else profile.timeout, *secrets),
             retry=_pick_retry(retry, None if profile is None else profile.retry, *secrets),
@@ -226,13 +162,7 @@ def resolve_settings(
         _reraise_config_error(exc, *cli_secrets, *yaml_secrets)
 
 
-def _pick_text(
-    cli_value: str | None,
-    profile_value: str | None,
-    field: str,
-    limit: int,
-    *secrets: str,
-) -> str | None:
+def _pick_text(cli_value: str | None, profile_value: str | None, field: str, limit: int, *secrets: str) -> str | None:
     chosen = cli_value if cli_value is not None else profile_value
     if chosen is None:
         return None
@@ -378,12 +308,7 @@ def _cli_secrets(*, user_key: str | None, api_token: str | None) -> tuple[str, .
     return tuple(result)
 
 
-def _settings_secrets(
-    profile: Profile | None,
-    *,
-    user_key: str | None,
-    api_token: str | None,
-) -> tuple[str, ...]:
+def _settings_secrets(profile: Profile | None, *, user_key: str | None, api_token: str | None) -> tuple[str, ...]:
     seen: set[str] = set()
     result: list[str] = []
     for value in (api_token, user_key):
@@ -411,10 +336,7 @@ def _raise_config_error(message: str, *secrets: str) -> NoReturn:
     raise ConfigError(message)
 
 
-def _config_error_from(
-    exc: BaseException,
-    *secrets: str,
-) -> tuple[ConfigError, BaseException | None]:
+def _config_error_from(exc: BaseException, *secrets: str) -> tuple[ConfigError, BaseException | None]:
     message = str(exc)
     redacted = _redact_secrets(message, *secrets)
     if redacted != message:

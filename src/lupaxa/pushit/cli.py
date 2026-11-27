@@ -14,16 +14,7 @@ from .client import DEFAULT_TIMEOUT, Pushit, require_timeout
 from .config import ConfigError, ResolvedSettings, resolve_settings
 from .version import get_version
 
-_SEND_FLAGS = (
-    "title",
-    "url",
-    "url_title",
-    "priority",
-    "sound",
-    "device",
-    "attachment",
-    "group",
-)
+_SEND_FLAGS = ("title", "url", "url_title", "priority", "sound", "device", "attachment", "group")
 
 
 def _priority(value: str) -> int:
@@ -40,9 +31,7 @@ def _retry(value: str) -> int:
     try:
         number = int(value)
     except ValueError as exc:
-        raise argparse.ArgumentTypeError(
-            "retry must be an integer greater than or equal to 30"
-        ) from exc
+        raise argparse.ArgumentTypeError("retry must be an integer greater than or equal to 30") from exc
     if number < 30:
         raise argparse.ArgumentTypeError("retry must be an integer greater than or equal to 30")
     return number
@@ -79,22 +68,10 @@ def _program_name(argv0: str) -> str:
     return name
 
 
-def _collect_secrets(
-    *,
-    user_key: str | None = None,
-    api_token: str | None = None,
-    group_key: str | None = None,
-    settings: ResolvedSettings | None = None,
-) -> tuple[str, ...]:
+def _collect_secrets(*, user_key: str | None = None, api_token: str | None = None, group_key: str | None = None, settings: ResolvedSettings | None = None) -> tuple[str, ...]:
     seen: set[str] = set()
     result: list[str] = []
-    for value in (
-        api_token,
-        user_key,
-        group_key,
-        None if settings is None else settings.api_token,
-        None if settings is None else settings.user_key,
-    ):
+    for value in (api_token, user_key, group_key, None if settings is None else settings.api_token, None if settings is None else settings.user_key):
         if isinstance(value, str) and value and value not in seen:
             seen.add(value)
             result.append(value)
@@ -147,12 +124,7 @@ def _collect_argv_secrets(argv: list[str]) -> tuple[str, ...]:
 class RedactingArgumentParser(argparse.ArgumentParser):
     """Argument parser that redacts secret values from usage errors."""
 
-    def __init__(
-        self,
-        *,
-        secrets: tuple[str, ...] = (),
-        description: str | None = None,
-    ) -> None:
+    def __init__(self, *, secrets: tuple[str, ...] = (), description: str | None = None) -> None:
         super().__init__(description=description)
         self._secrets = secrets
 
@@ -168,12 +140,7 @@ def build_parser(*, secrets: tuple[str, ...] = ()) -> RedactingArgumentParser:
     parser.add_argument("--user", default=None, help="Pushover user key")
     parser.add_argument("--token", default=None, help="Application API token")
     parser.add_argument("-p", "--profile", default=None, metavar="NAME", help="Profile name")
-    parser.add_argument(
-        "--config",
-        default=None,
-        metavar="PATH",
-        help="Config file (default: ~/.pushit.yml)",
-    )
+    parser.add_argument("--config", default=None, metavar="PATH", help="Config file (default: ~/.pushit.yml)")
     parser.add_argument("-t", "--text", default=None, help="Message content")
     parser.add_argument("--title", default=None, help="Message title")
     parser.add_argument("--url", default=None, help="Supplementary URL")
@@ -184,26 +151,9 @@ def build_parser(*, secrets: tuple[str, ...] = ()) -> RedactingArgumentParser:
     parser.add_argument("--group", default=None, help="Group key")
     parser.add_argument("--priority", type=_priority, default=None, help="Priority -2, -1, 0, or 1")
     parser.add_argument("--emergency", action="store_true", help="Send at emergency priority")
-    parser.add_argument(
-        "--retry",
-        type=_retry,
-        default=None,
-        help="Seconds between emergency retries",
-    )
-    parser.add_argument(
-        "--expire",
-        type=_expire,
-        default=None,
-        help="Emergency lifetime in seconds",
-    )
-    parser.add_argument(
-        "-T",
-        "--timeout",
-        type=_positive_timeout,
-        default=None,
-        metavar="SECONDS",
-        help=f"Request timeout in seconds (default: {DEFAULT_TIMEOUT:g})",
-    )
+    parser.add_argument("--retry", type=_retry, default=None, help="Seconds between emergency retries")
+    parser.add_argument("--expire", type=_expire, default=None, help="Emergency lifetime in seconds")
+    parser.add_argument("-T", "--timeout", type=_positive_timeout, default=None, metavar="SECONDS", help=f"Request timeout in seconds (default: {DEFAULT_TIMEOUT:g})")
     parser.add_argument("--sounds", action="store_true", help="List sound names")
     parser.add_argument("--version", action="version", version=get_version())
     return parser
@@ -235,11 +185,7 @@ def main(argv: list[str] | None = None) -> int:
         return _exit_code(exc)
     config_path = Path(args.config).expanduser() if args.config else None
     settings: ResolvedSettings | None = None
-    secrets = _collect_secrets(
-        user_key=args.user,
-        api_token=args.token,
-        group_key=args.group,
-    )
+    secrets = _collect_secrets(user_key=args.user, api_token=args.token, group_key=args.group)
     try:
         settings = resolve_settings(
             profile_name=args.profile,
@@ -256,12 +202,7 @@ def main(argv: list[str] | None = None) -> int:
             retry=args.retry,
             expire=args.expire,
         )
-        secrets = _collect_secrets(
-            user_key=args.user,
-            api_token=args.token,
-            group_key=args.group,
-            settings=settings,
-        )
+        secrets = _collect_secrets(user_key=args.user, api_token=args.token, group_key=args.group, settings=settings)
         if not args.sounds and args.group is None and not settings.user_key:
             raise ConfigError("user key required")
         client = Pushit(settings.api_token, user_key=settings.user_key, timeout=settings.timeout)
